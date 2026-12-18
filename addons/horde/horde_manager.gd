@@ -35,7 +35,7 @@ signal enemy_damaged(uid: int, amount: float, position: Vector2)
 @export var separation := 6.0
 ## Hard cap on living enemies (0 = no cap). spawn() returns -1 when full.
 @export var max_enemies := 0
-## Enemies further than this from the target are moved back round in front of it (0 = never).
+## Enemies farther than this from the target are moved back closer to it, on the same side (0 = never).
 ## Survivors-style games use this so the crowd never thins out behind the player.
 @export var recycle_distance := 0.0
 
