@@ -9,7 +9,7 @@ Also on itch.io: https://spare-parts-studio.itch.io/horde-lite
 Horde Lite is the free version of [Horde](https://spare-parts-studio.itch.io/horde). Same crowd engine, fewer extras.
 
 The usual way to make an enemy in Godot is a node: a CharacterBody2D with a sprite and a collision shape.
-That's great for a dozen enemies and painful for a thousand. Horde keeps every enemy in flat arrays,
+That's great for a dozen enemies and painful for a thousand. Horde Lite keeps every enemy in flat arrays,
 finds neighbors through a spatial grid, and draws each enemy type in one batched draw call.
 
 Measured with the full Horde (Horde Lite runs the same crowd code) in Godot 4.3, whole frame on the CPU (scripts + physics + scene tree, drawing excluded),
@@ -34,7 +34,7 @@ A 60 FPS frame is 16.7 ms. Run `demo/benchmark.tscn` to see it on your own machi
 
 The full [Horde](https://spare-parts-studio.itch.io/horde) adds:
 
-- **Walls:** a flow field routes the whole crowd round obstacles, from rectangles or a TileMapLayer, and walls stop
+- **Walls:** a flow field routes the whole crowd around obstacles, from rectangles or a TileMapLayer, and walls stop
   everything the horde moves.
 - **Bullets:** pooled projectiles with pierce, homing, spreads and knockback that hit the horde and stop at walls.
 - **Pickups:** XP gems and loot that fly to the player, in flat arrays and drawn in batches.
@@ -65,13 +65,13 @@ func _ready() -> void:
 	bat.speed = 90.0
 	bat.max_hp = 5.0
 	horde.enemy_killed.connect(func(uid, type, pos): print("got one at ", pos))
-	horde.spawn_ring(bat, $Player.position, 600.0, 300)   # 300 bats in a circle
+	horde.spawn_ring(bat, $Player.global_position, 600.0, 300)   # 300 bats in a circle
 
 func _physics_process(_delta: float) -> void:
 	# an aura: hurt everything within 80 px of the player, pushing it back
-	horde.damage_circle($Player.position, 80.0, 1.0, 200.0)
+	horde.damage_circle($Player.global_position, 80.0, 1.0, 200.0)
 	# hurt the player when enemies touch them
-	var hurt := horde.contact_damage($Player.position, 14.0)
+	var hurt := horde.contact_damage($Player.global_position, 14.0)   # damage to apply to the player this frame
 ```
 
 You can also make enemy types as resources: FileSystem > right-click > New Resource > HordeEnemy, fill in the
@@ -99,7 +99,7 @@ Per-enemy data is in public arrays you can read: `pos`, `hp`, `max_hp`, `kind`, 
 | `auto_update` | on | Moves and draws everything each frame. Turn off to call `step(delta)` and `render()` yourself. |
 | `separation` | 6.0 | How hard enemies push each other apart. 0 = they can stack (fastest). |
 | `max_enemies` | 0 | Cap on living enemies (0 = none). `spawn()` returns -1 when full. |
-| `recycle_distance` | 0 | Enemies farther than this from the target come back round in front of it (survivors-style). |
+| `recycle_distance` | 0 | Enemies farther than this from the target are moved back closer to it, on the same side (survivors style). |
 | `cell_size` | 64 | Grid cell size. About twice your usual enemy radius. |
 | `grid_cells` | 72 | The grid is this many cells square (72 x 64 px = 4,608 px). Enemies outside still work, just slower. |
 | `grid_follows_target` | on | Keep the grid centered on the target. Turn off for fixed maps and set `grid_center`. |
@@ -125,7 +125,7 @@ Also in code: `target` (Vector2), `speed_scale` (1.0 = normal), `count`, `types`
 |---|---|
 | `query_circle(center, radius)` | Indices of living enemies whose bodies touch the circle |
 | `query_rect(rect)` | Indices of living enemies whose centers are inside the rectangle |
-| `nearest(point, max_dist = 1000, exclude_uids = [])` | Index of the closest enemy, or -1 |
+| `nearest(point, max_dist = 1000, exclude_uids = PackedInt32Array())` | Index of the closest enemy, or -1 |
 | `random_near(point, radius)` | Index of a random enemy in range, or -1 |
 | `contact_damage(center, radius)` | Sum of `contact_damage` of every enemy touching the circle |
 | `index_of(uid)` | Index, or -1 if that enemy is dead or gone |
@@ -135,7 +135,7 @@ Also in code: `target` (Vector2), `speed_scale` (1.0 = normal), `count`, `types`
 
 | Function | What it does |
 |---|---|
-| `damage(i, amount, knockback = Vector2.ZERO)` | Returns true if it died. Knockback is a velocity, divided by mass. |
+| `damage(i, amount, knockback = Vector2.ZERO)` | Returns true if it died. Knockback is a velocity, divided by mass times size. |
 | `damage_uid(uid, amount, knockback = Vector2.ZERO)` | Same, by uid |
 | `damage_circle(center, radius, amount, knockback = 0)` | Hurts everything touching, pushed away from the center. Returns kills. |
 | `kill(i, silent = false)` | Kills outright (`enemy_killed` unless silent) |
@@ -186,7 +186,7 @@ bullets.end()
 Open `demo/menu.tscn` (it's the main scene) and press F5.
 
 - **Benchmark:** the same crowd as one node per enemy and as Horde. +100, +1000, auto-ramp, switch mode.
-- **Arena:** a small survivors-style game: three enemy types (one animated) and golden elites, an aura,
+- **Arena:** a small survivors style game: three enemy types (one animated) and golden elites, an aura,
   orbiting orbs and bolts. About 300 lines, most of it comments and HUD.
 
 The demo code is written to be read: it's the best place to see how the pieces fit together.
